@@ -118,3 +118,36 @@ API documentation is automatically available at `http://localhost:8000/docs`.
 4. Build your UI in the `frontend/src/` directory
 5. The frontend is configured to make requests to `http://localhost:8000`
 
+
+---
+
+## Implementation Notes
+
+### API
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `POST` | `/games` | Create a game. Body: `{"word_length": 5-8}` (defaults to 5). Returns 201 with game state. |
+| `GET` | `/games` | List all games (summaries, newest first). |
+| `GET` | `/games/{id}` | Full game state: guesses with per-letter feedback, remaining guesses, status. |
+| `POST` | `/games/{id}/guesses` | Submit a guess. Body: `{"guess": "crane"}`. Returns updated game state. |
+| `DELETE` | `/games/{id}` | Delete a game. |
+| `GET` | `/words/{word}` | Check whether a word is in the dictionary. |
+
+Each letter's feedback is `correct` (green), `present` (yellow) or `absent` (gray). Repeated letters work like Wordle: exact matches are claimed first, then the leftover answer letters go to "present" marks from left to right. The answer is hidden until the game is `won` or `lost`.
+
+Errors: `422` for a wrong length, non-letters or a word not in the list (these don't use a turn); `404` for an unknown game; `409` once the game is over.
+
+### Data
+
+- **Storage:** SQLite (`backend/data/wordle.db`, which you can override with `WORDLE_DB_PATH`). Games are kept across restarts. Only the guessed words are stored; feedback is recalculated from them.
+- **Dictionary:** `backend/data/dictionary.txt` holds the public-domain ENABLE word list, filtered to 5–8 letters (~75k words). Every guess is checked against it.
+- **Answers:** `backend/data/answers_{5..8}.txt` are hand-picked lists of common, non-plural words (360–600 per length).
+
+### Running the tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
